@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis Biologi XI Ganjil - Monster Battle</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Space Grotesk for headings/badges, Plus Jakarta Sans for crisp answer options, Inter for body -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            answer: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom animations and visual styling for Monster Battle & Quiz Cards */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 52%, #060b16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-heading {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+
+    /* Deliberate distinct styling between answer choice font and background color */
+    .answer-choice-text {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    .answer-btn {
+      background-color: #f8fafc; /* Light high-contrast surface over dark arena */
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background-color: #eef2ff;
+      border-color: #6366f1;
+      box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.35);
+    }
+
+    .answer-btn:active:not(:disabled) {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    /* Correct & Wrong states required by prompt */
+    .answer-correct {
+      background-color: #16a34a !important;
+      border-color: #4ade80 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.45) !important;
+    }
+
+    .answer-wrong {
+      background-color: #dc2626 !important;
+      border-color: #f87171 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.45) !important;
+    }
+
+    .answer-dimmed {
+      background-color: #e2e8f0 !important;
+      border-color: #94a3b8 !important;
+      color: #475569 !important;
+      opacity: 0.72;
+    }
+
+    /* Monster idle float & combat animations */
+    @keyframes monsterFloat {
+      0%, 100% {
+        transform: translateY(0px) rotate(-1deg);
+      }
+      50% {
+        transform: translateY(-8px) rotate(1.5deg);
+      }
+    }
+
+    @keyframes monsterHit {
+      0%, 100% {
+        transform: translateX(0) scale(1);
+        filter: brightness(1);
+      }
+      20% {
+        transform: translateX(14px) rotate(8deg) scale(0.95);
+        filter: brightness(2.2) saturate(0.2);
+      }
+      45% {
+        transform: translateX(-14px) rotate(-8deg) scale(1.04);
+        filter: brightness(1.8);
+      }
+      70% {
+        transform: translateX(8px) rotate(4deg);
+      }
+    }
+
+    @keyframes monsterAttackLunge {
+      0%, 100% {
+        transform: translate(0, 0) scale(1);
+      }
+      35% {
+        transform: translate(-24px, 12px) scale(1.12);
+      }
+      65% {
+        transform: translate(8px, -4px) scale(0.98);
+      }
+    }
+
+    @keyframes arenaShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    @keyframes slashBurst {
+      0% { opacity: 0; transform: scale(0.5) rotate(-18deg); }
+      40% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.35) rotate(12deg); }
+    }
+
+    .animate-monster-idle {
+      animation: monsterFloat 3.2s ease-in-out infinite;
+    }
+
+    .animate-monster-hit {
+      animation: monsterHit 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .animate-monster-attack {
+      animation: monsterAttackLunge 0.55s ease-in-out;
+    }
+
+    .animate-arena-shake {
+      animation: arenaShake 0.4s ease-in-out;
+    }
+
+    .animate-slash {
+      animation: slashBurst 0.55s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar for review section */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.5);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(129, 140, 248, 0.8);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- Main Application Container -->
+  <div id="app" class="min-h-screen w-full px-3 sm:px-6 py-5 sm:py-8 flex flex-col items-center justify-start">
+    <!-- Top Brand Header -->
+    <header class="w-full max-w-4xl mb-5 sm:mb-7 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/75 border border-indigo-500/25 backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3.5 shadow-xl">
+      <div class="flex items-center gap-3 text-center sm:text-left">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-indigo-600 flex items-center justify-center shadow-lg shrink-0">
+          <!-- Bio & Battle SVG Emblem -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4" />
+            <path d="m4.93 4.93 2.83 2.83" />
+            <path d="M2 12h4" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="m16.24 16.24 2.83 2.83" />
+            <path d="M18 12h4" />
+            <path d="M12 18v4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-heading text-lg sm:text-xl font-bold tracking-tight text-white">
+            Kuis Biologi XI Ganjil - Monster Battle
+          </h1>
+          <p class="text-xs text-indigo-200/80">
+            Bank Soal Lengkap 38 Butir • XSOAL XI S GANJIL 2024-2025
+          </p>
+        </div>
+      </div>
+
+      <div id="header-status" class="flex items-center gap-2 text-xs font-medium bg-indigo-950/80 border border-indigo-400/25 text-indigo-200 px-3.5 py-1.5 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>38 Soal Biologi</span>
+      </div>
+    </header>
+
+    <!-- ==================== 1. START SCREEN ==================== -->
+    <section id="start-screen" class="w-full max-w-2xl bg-slate-900/85 border border-slate-700/80 backdrop-blur-xl rounded-3xl p-5 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold mb-3">
+          <span>⚔️</span>
+          <span>Mode Pertarungan Monster Biologi</span>
+        </div>
+        <h2 class="font-heading text-2xl sm:text-3xl font-bold text-white mb-2">
+          Kalahkan Monster Biologi Kelas XI!
+        </h2>
+        <p class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto">
+          Jawab seluruh <strong class="text-emerald-300">38 soal</strong> untuk menurunkan HP monster dan meraih skor maksimal
+          <span class="font-mono text-xs bg-slate-800 px-2 py-0.5 rounded text-indigo-300">(Benar / 38) × 100</span>.
+        </p>
+      </div>
+
+      <!-- Monster Preview Card -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 bg-gradient-to-r from-rose-950/60 via-slate-900/90 to-indigo-950/60 border border-rose-500/25 rounded-2xl p-4 mb-6">
+        <div class="w-24 h-24 shrink-0 animate-monster-idle">
+          <!-- Custom SVG Bio-Monster -->
+          <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_8px_16px_rgba(244,63,94,0.35)]">
+            <defs>
+              <linearGradient id="monsterBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f43f5e" />
+                <stop offset="55%" stop-color="#9f1239" />
+                <stop offset="100%" stop-color="#4c0519" />
+              </linearGradient>
+              <linearGradient id="hornGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="100%" stop-color="#ea580c" />
+              </linearGradient>
+            </defs>
+            <!-- Horns -->
+            <path d="M36 44 L20 14 L52 34 Z" fill="url(#hornGrad)" />
+            <path d="M104 44 L120 14 L88 34 Z" fill="url(#hornGrad)" />
+            <!-- Main Body -->
+            <ellipse cx="70" cy="78" rx="44" ry="42" fill="url(#monsterBodyGrad)" stroke="#fda4af" stroke-width="2.5" />
+            <!-- Glowing Eyes -->
+            <circle cx="53" cy="68" r="10" fill="#fef08a" />
+            <circle cx="87" cy="68" r="10" fill="#fef08a" />
+            <circle cx="54" cy="68" r="4.5" fill="#1e1b4b" />
+            <circle cx="86" cy="68" r="4.5" fill="#1e1b4b" />
+            <!-- Angry Brow -->
+            <path d="M40 54 L63 62" stroke="#ffe4e6" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M100 54 L77 62" stroke="#ffe4e6" stroke-width="3.5" stroke-linecap="round" />
+            <!-- Jagged Mouth & Fangs -->
+            <path d="M44 92 Q70 108 96 92" fill="none" stroke="#fecdd3" stroke-width="3" stroke-linecap="round" />
+            <polygon points="52,95 56,104 60,96" fill="#ffffff" />
+            <polygon points="80,96 84,104 88,95" fill="#ffffff" />
+          </svg>
+        </div>
+        <div class="text-center sm:text-left space-y-1.5">
+          <div class="text-xs uppercase tracking-wider font-bold text-rose-400">Boss Tantangan</div>
+          <div class="font-heading text-lg font-bold text-white">Raja Patogen &amp; Anatomi XI</div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Setiap memulai kuis baru, urutan <strong>38 soal</strong> dan <strong>pilihan jawaban</strong> akan diacak otomatis. Jawaban benar menyerang monster; salah atau kehabisan waktu memicu serangan balik monster!
+          </p>
+        </div>
+      </div>
+
+      <!-- Player Form -->
+      <form id="start-form" class="space-y-5">
+        <!-- Player Name Input -->
+        <div>
+          <label for="player-name" class="block text-sm font-semibold text-slate-200 mb-2">
+            Nama Pemain <span class="text-rose-400">*</span>
+          </label>
+          <input
+            type="text"
+            id="player-name"
+            name="playerName"
+            maxlength="40"
+            placeholder="Ketik nama kamu di sini (misal: Nadya / Bagas)..."
+            class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+          />
+          <p id="name-error" class="hidden mt-1.5 text-xs font-medium text-rose-400">
+            Silakan masukkan nama pemain terlebih dahulu sebelum memulai kuis.
+          </p>
+        </div>
+
+        <!-- Duration Selector -->
+        <div>
+          <span class="block text-sm font-semibold text-slate-200 mb-2">
+            Durasi Waktu per Soal
+          </span>
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup" aria-label="Durasi Waktu per Soal">
+            <button
+              type="button"
+              data-duration="15"
+              class="duration-option py-3 px-2 sm:px-4 rounded-xl border-2 border-slate-700 bg-slate-950/75 text-slate-200 font-semibold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 hover:border-indigo-400 transition cursor-pointer"
+            >
+              <span>15 Detik</span>
+              <span class="text-[11px] font-normal text-slate-400">Cepat</span>
+            </button>
+
+            <button
+              type="button"
+              data-duration="30"
+              class="duration-option py-3 px-2 sm:px-4 rounded-xl border-2 border-indigo-500 bg-indigo-600/25 text-white font-semibold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 shadow-md shadow-indigo-500/20 transition cursor-pointer"
+            >
+              <span>30 Detik</span>
+              <span class="text-[11px] font-normal text-indigo-200">Standar</span>
+            </button>
+
+            <button
+              type="button"
+              data-duration="60"
+              class="duration-option py-3 px-2 sm:px-4 rounded-xl border-2 border-slate-700 bg-slate-950/75 text-slate-200 font-semibold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 hover:border-indigo-400 transition cursor-pointer"
+            >
+              <span>1 Menit</span>
+              <span class="text-[11px] font-normal text-slate-400">60 Detik</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Start Button -->
+        <button
+          type="submit"
+          class="w-full py-3.5 sm:py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600 hover:from-emerald-400 hover:via-teal-400 hover:to-indigo-500 text-white font-heading font-bold text-base sm:text-lg shadow-xl shadow-indigo-600/30 hover:shadow-emerald-500/30 transform hover:-translate-y-0.5 active:translate-y-0 transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>Mulai Kuis</span>
+          <span>⚔️</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== 2. QUIZ BATTLE SCREEN ==================== -->
+    <section id="quiz-screen" class="hidden w-full max-w-4xl space-y-4 sm:space-y-5">
+      <!-- Top Countdown Timer Banner -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 sm:p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg" aria-hidden="true">⏱️</span>
+            <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300">
+              Waktu Hitungan Mundur
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="timer-display" class="font-heading text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums">
+              30d
+            </span>
+            <span id="timer-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              Aman
+            </span>
+          </div>
+        </div>
+        <!-- Countdown Progress Bar -->
+        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700/60">
+          <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 transition-all duration-200 ease-linear rounded-full" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Monster Arena & Player HUD -->
+      <div id="battle-arena" class="relative bg-gradient-to-br from-slate-900/95 via-indigo-950/65 to-rose-950/55 border border-indigo-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl overflow-hidden">
+        <!-- Slash effect overlay when hitting monster -->
+        <div id="slash-effect" class="hidden pointer-events-none absolute inset-0 flex items-center justify-end pr-8 sm:pr-20 z-20">
+          <svg class="w-28 h-28 text-amber-300 animate-slash drop-shadow-[0_0_16px_rgba(251,191,36,0.9)]" viewBox="0 0 100 100" fill="none">
+            <path d="M18 82 L82 18" stroke="currentColor" stroke-width="8" stroke-linecap="round" />
+            <path d="M26 88 L88 26" stroke="#fb7185" stroke-width="4" stroke-linecap="round" />
+            <path d="M14 64 L64 14" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-center">
+          <!-- Left: Player & Score Status -->
+          <div class="md:col-span-5 space-y-3 bg-slate-950/65 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="truncate">
+                <span class="text-[11px] uppercase tracking-wider text-indigo-300 block">Pemain</span>
+                <span id="hud-player-name" class="font-heading text-base sm:text-lg font-bold text-white truncate block">
+                  -
+                </span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Soal</span>
+                <span id="hud-question-num" class="font-heading text-base sm:text-lg font-bold text-amber-300">
+                  1 / 38
+                </span>
+              </div>
+            </div>
+
+            <!-- Live Score Formula Box -->
+            <div class="flex items-center justify-between bg-indigo-950/70 border border-indigo-500/25 rounded-xl px-3 py-2">
+              <div>
+                <div class="text-[11px] text-indigo-200">Skor Saat Ini</div>
+                <div class="text-[10px] text-indigo-300/75 font-mono">
+                  (<span id="hud-correct-count">0</span> / 38) × 100
+                </div>
+              </div>
+              <div id="hud-score" class="font-heading text-2xl font-bold text-emerald-400 tabular-nums">
+                0
+              </div>
+            </div>
+
+            <!-- Combat Action Log -->
+            <div id="combat-log" class="text-xs text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 min-h-[40px] flex items-center">
+              Pilih jawaban yang tepat untuk menyerang monster!
+            </div>
+          </div>
+
+          <!-- Right: Monster & HP Bar -->
+          <div class="md:col-span-7 flex flex-col sm:flex-row items-center gap-4 bg-slate-950/50 border border-rose-500/20 rounded-2xl p-3.5 sm:p-4">
+            <div id="monster-sprite" class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 animate-monster-idle relative">
+              <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_10px_18px_rgba(244,63,94,0.4)]">
+                <defs>
+                  <linearGradient id="battleMonsterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fb7185" />
+                    <stop offset="50%" stop-color="#be123c" />
+                    <stop offset="100%" stop-color="#4c0519" />
+                  </linearGradient>
+                  <linearGradient id="battleHornGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#fef08a" />
+                    <stop offset="100%" stop-color="#ea580c" />
+                  </linearGradient>
+                </defs>
+                <!-- Horns -->
+                <path d="M36 44 L18 12 L52 34 Z" fill="url(#battleHornGrad)" />
+                <path d="M104 44 L122 12 L88 34 Z" fill="url(#battleHornGrad)" />
+                <!-- Body -->
+                <ellipse cx="70" cy="78" rx="45" ry="43" fill="url(#battleMonsterGrad)" stroke="#fda4af" stroke-width="2.5" />
+                <!-- Spikes on back -->
+                <polygon points="48,37 54,25 60,36" fill="#fb7185" />
+                <polygon points="70,35 70,22 76,35" fill="#fb7185" />
+                <polygon points="82,36 88,25 94,38" fill="#fb7185" />
+                <!-- Eyes -->
+                <circle cx="52" cy="68" r="10.5" fill="#fef08a" />
+                <circle cx="88" cy="68" r="10.5" fill="#fef08a" />
+                <circle cx="53" cy="68" r="4.5" fill="#0f172a" />
+                <circle cx="87" cy="68" r="4.5" fill="#0f172a" />
+                <!-- Fierce Brows -->
+                <path d="M39 53 L63 62" stroke="#fff1f2" stroke-width="3.5" stroke-linecap="round" />
+                <path d="M101 53 L77 62" stroke="#fff1f2" stroke-width="3.5" stroke-linecap="round" />
+                <!-- Mouth -->
+                <path d="M43 92 Q70 110 97 92" fill="none" stroke="#ffe4e6" stroke-width="3.2" stroke-linecap="round" />
+                <polygon points="51,95 55,105 59,96" fill="#ffffff" />
+                <polygon points="81,96 85,105 89,95" fill="#ffffff" />
+              </svg>
+            </div>
+
+            <div class="w-full space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider font-bold text-rose-400 block">Monster Boss</span>
+                  <span id="monster-name" class="font-heading text-base sm:text-lg font-bold text-white">
+                    Bio-Titan Ganjil
+                  </span>
+                </div>
+                <span id="monster-hp-text" class="font-mono text-xs sm:text-sm font-bold text-rose-200 tabular-nums">
+                  HP: 38 / 38
+                </span>
+              </div>
+
+              <!-- Monster HP Bar -->
+              <div class="w-full h-4 bg-slate-800 rounded-full overflow-hidden border border-rose-500/30 p-0.5">
+                <div id="monster-hp-bar" class="h-full bg-gradient-to-r from-rose-500 via-red-500 to-amber-500 rounded-full transition-all duration-500 ease-out" style="width: 100%;"></div>
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Serangan Benar: <strong id="hud-right-mini" class="text-emerald-400">0</strong></span>
+                <span>Salah / Waktu Habis: <strong id="hud-wrong-mini" class="text-rose-400">0</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Card & Answer Choices -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <div class="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-300 bg-indigo-500/15 border border-indigo-400/25 px-3 py-1 rounded-full mb-3">
+          Pertanyaan <span id="q-badge-num">1</span> dari 38
+        </div>
+
+        <h3 id="question-text" class="text-base sm:text-xl font-semibold text-white leading-relaxed mb-5">
+          Memuat pertanyaan...
+        </h3>
+
+        <!-- Answer Options Grid -->
+        <div id="options-container" class="space-y-3">
+          <!-- Buttons injected dynamically via JS -->
+        </div>
+
+        <!-- Feedback Banner (shown on answer or timeout) -->
+        <div id="feedback-banner" class="hidden mt-5 p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div id="feedback-title" class="font-heading font-bold text-base"></div>
+            <p id="feedback-detail" class="text-xs sm:text-sm leading-relaxed"></p>
+          </div>
+          <button
+            type="button"
+            id="next-btn"
+            class="shrink-0 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-heading font-bold text-sm shadow-lg shadow-indigo-600/30 transition cursor-pointer"
+          >
+            Soal Berikutnya →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. RESULTS & FULL REVIEW SCREEN ==================== -->
+    <section id="result-screen" class="hidden w-full max-w-4xl space-y-6">
+      <!-- Summary & Score Card -->
+      <div class="bg-slate-900/90 border border-indigo-500/35 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-semibold mb-3">
+          <span>🏆</span>
+          <span>Hasil Pertarungan Selesai</span>
+        </div>
+
+        <!-- Required Quiz Title -->
+        <h2 id="result-quiz-title" class="font-heading text-2xl sm:text-3xl font-bold text-white mb-1">
+          Kuis Biologi Kelas XI — Pertarungan Melawan Monster
+        </h2>
+        <p class="text-sm text-slate-300 mb-6">
+          Pemain: <strong id="result-player-name" class="text-emerald-300">-</strong> • Durasi per soal: <strong id="result-duration-label" class="text-indigo-300">-</strong>
+        </p>
+
+        <!-- Monster Battle Outcome Banner -->
+        <div id="battle-outcome-box" class="max-w-xl mx-auto rounded-2xl p-4 mb-6 border">
+          <div id="battle-outcome-title" class="font-heading text-lg sm:text-xl font-bold mb-1"></div>
+          <p id="battle-outcome-desc" class="text-xs sm:text-sm text-slate-200"></p>
+        </div>
+
+        <!-- Score & Stats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto mb-7">
+          <div class="bg-slate-950/80 border border-emerald-500/30 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">Skor Akhir</div>
+            <div id="final-score" class="font-heading text-2xl sm:text-3xl font-bold text-emerald-400">0</div>
+            <div class="text-[11px] text-slate-400 font-mono mt-0.5">(Benar / 38) × 100</div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">Jawaban Benar</div>
+            <div id="final-correct" class="font-heading text-2xl sm:text-3xl font-bold text-emerald-300">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">dari 38 soal</div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">Jawaban Salah</div>
+            <div id="final-wrong" class="font-heading text-2xl sm:text-3xl font-bold text-rose-400">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">termasuk waktu habis</div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 mb-1">Sisa HP Monster</div>
+            <div id="final-monster-hp" class="font-heading text-2xl sm:text-3xl font-bold text-amber-300">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">maksimal 38 HP</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            type="button"
+            id="restart-quiz-btn"
+            class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-600 hover:from-emerald-400 hover:via-teal-400 hover:to-indigo-500 text-white font-heading font-bold text-base shadow-xl shadow-indigo-600/30 transition cursor-pointer"
+          >
+            🔄 Main Lagi (Acak Ulang)
+          </button>
+          <button
+            type="button"
+            id="back-to-start-btn"
+            class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-heading font-semibold text-sm transition cursor-pointer"
+          >
+            Ganti Nama / Durasi
+          </button>
+        </div>
+      </div>
+
+      <!-- Full 38-Question Review Container -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-800">
+          <div>
+            <h3 class="font-heading text-xl sm:text-2xl font-bold text-white">
+              Review Lengkap Semua Soal (38 Butir)
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Periksa kembali setiap pertanyaan, jawaban yang kamu pilih, dan kunci jawaban yang benar.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
+              Benar
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-medium">
+              Salah / Habis Waktu
+            </span>
+          </div>
+        </div>
+
+        <div id="review-list" class="space-y-4">
+          <!-- All 38 reviewed items rendered here -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. ALL 38 BIOLOGY QUESTIONS FROM "XSOAL XI S GANJIL 2024-2025 full.docx"
+      // =========================================================================
+      const RAW_QUESTIONS = [
+        {
+          id: 1,
+          question: "Bagian sel yang bersifat selektif permeabel dan berfungsi mengatur transportasi zat ke luar dan ke dalam sel adalah",
+          options: ["dinding sel", "selaput plasma", "retikulum endoplasma", "vakuola kontraktil", "badan golgi"],
+          answer: "selaput plasma"
+        },
+        {
+          id: 2,
+          question: "Keterangan berikut menunjukkan hal-hal yang terjadi pada mekanisme kontraksi otot. K: asetilkolin, L: rangsangan, M: aktin + miosin, N: aktomiosin, O: energi dari ATP. Urutan mekanisme yang benar adalah ......",
+          options: ["O-L-K-N-M", "K-L-M-O-N", "L-M-K-O-N", "M-O-N-K-L", "L-K-M-O-N"],
+          answer: "L-K-M-O-N"
+        },
+        {
+          id: 3,
+          question: "Unit dasar kontraksi otot adalah ......",
+          options: ["miofibril", "serabut otot", "miofilamen", "filamen miosin", "sarkomer"],
+          answer: "sarkomer"
+        },
+        {
+          id: 4,
+          question: "Gerak menengadahkan dan menelungkupkan tangan adalah akibat kerja antagonis dari otot ....",
+          options: ["ekstensor dan fleksor", "abduktor dan adduktor", "supinator dan pronator", "depresor dan elevator", "pronator teres dan pronator kuadratus"],
+          answer: "supinator dan pronator"
+        },
+        {
+          id: 5,
+          question: "Berikut ini merupakan ciri-ciri sel darah: 1. berinti, 2. bentuk tidak beraturan, 3. bergranula, 4. bentuk bikonkaf, 5. tidak berinti, 6. dapat bergerak. Yang merupakan ciri-ciri dari sel eritrosit manusia adalah ..........",
+          options: ["1 dan 2", "2 dan 4", "3 dan 5", "4 dan 5", "4 dan 6"],
+          answer: "4 dan 5"
+        },
+        {
+          id: 6,
+          question: "Sel darah putih yang berfungsi menghasilkan antibodi untuk melawan patogen adalah ..........",
+          options: ["basofil", "eosinofil", "neutrofil", "monosit", "limfosit"],
+          answer: "limfosit"
+        },
+        {
+          id: 7,
+          question: "Berikut ini merupakan pernyataan mengenai trombosit, kecuali ..........",
+          options: ["bentuk tidak beraturan", "mudah pecah", "berinti", "tidak berwarna", "berperan dalam proses pembekuan darah"],
+          answer: "berinti"
+        },
+        {
+          id: 8,
+          question: "I. fibrinogen, II. Hemoglobin, III. imunoglobulin. Yang merupakan protein plasma darah manusia adalah ..........",
+          options: ["I", "II", "I dan III", "II dan III", "I, II, dan III"],
+          answer: "I dan III"
+        },
+        {
+          id: 9,
+          question: "Faktor berikut ini yang merangsang produksi sel darah merah adalah ..........",
+          options: ["lipoprotein darah", "imunoglobulin", "eritropoietin", "epinefrin", "trombosit"],
+          answer: "eritropoietin"
+        },
+        {
+          id: 10,
+          question: "Berikut ini yang benar mengenai golongan darah A adalah ..........",
+          options: ["mempunyai aglutinogen A, aglutinin B", "mempunyai aglutinogen A, aglutinin A", "mempunyai aglutinogen B, aglutinin a", "mempunyai aglutinogen B, aglutinin B", "mempunyai aglutinogen AB, aglutinin 0"],
+          answer: "mempunyai aglutinogen A, aglutinin B"
+        },
+        {
+          id: 11,
+          question: "Golongan darah B hanya dapat ditransfusikan kepada orang yang bergolongan darah ..........",
+          options: ["A dan AB", "B dan AB", "A dan O", "B dan O", "AB dan O"],
+          answer: "B dan AB"
+        },
+        {
+          id: 12,
+          question: "Tekanan sistol adalah tekanan di dalam ruang jantung ketika ..........",
+          options: ["atrium kontraksi", "atrium relaksasi", "ventrikel kontraksi", "ventrikel relaksasi", "atrium dan ventrikel kontraksi"],
+          answer: "ventrikel kontraksi"
+        },
+        {
+          id: 13,
+          question: "Pembuluh darah berikut ini yang memiliki tekanan darah rata-rata paling rendah adalah ..........",
+          options: ["aorta", "arteri", "arteriol", "kapiler", "vena kava"],
+          answer: "vena kava"
+        },
+        {
+          id: 14,
+          question: "Pembuluh darah yang memiliki karakteristik berupa lapisan luar jaringan ikat, lapisan otot polos yang tebal dengan serat elastis, dan tidak ada katup adalah ..........",
+          options: ["vena", "venula", "arteri", "kapiler", "pembuluh balik"],
+          answer: "arteri"
+        },
+        {
+          id: 15,
+          question: "Katup semilunar pada jantung mamalia dapat dijumpai pada ..........",
+          options: [
+            "tempat dimana darah mengalir dari atrium ke ventrikel",
+            "di sisi kanan jantung saja",
+            "tempat dimana vena pulmonalis menempel pada jantung",
+            "tempat dimana darah keluar melalui aorta dan arteri pulmonalis",
+            "tempat masuknya vena kava anterior dan posterior ke jantung"
+          ],
+          answer: "tempat dimana darah keluar melalui aorta dan arteri pulmonalis"
+        },
+        {
+          id: 16,
+          question: "Pada pengukuran tekanan darah seorang pasien, diperoleh hasil 160/90 mmHg. Hasil tersebut memberikan informasi bahwa pada saat sistole mempunyai tekanan ........",
+          options: [
+            "maksimal ventrikel kiri adalah 160 mmHg",
+            "maksimal ventrikel kanan adalah 160 mmHg",
+            "maksimal atrium kiri adalah 160 mmHg",
+            "minimal ventrikel kanan adalah 90 mmHg",
+            "minimal ventrikel kiri adalah 90 mmHg"
+          ],
+          answer: "maksimal ventrikel kiri adalah 160 mmHg"
+        },
+        {
+          id: 17,
+          question: "Pembuluh limfe dapat mengalirkan cairan limfe karena adanya ...",
+          options: ["tekanan hidrostatik darah", "tekanan osmotik darah", "kontraksi otot rangka", "pompa limfatik", "denyut nadi di arteri terdekat"],
+          answer: "kontraksi otot rangka"
+        },
+        {
+          id: 18,
+          question: "Pembuluh limfa kanan menampung cairan limfa yang berasal dari ...",
+          options: [
+            "kepala dan leher bagian kanan dan dada kanan",
+            "kepala dan leher bagian kiri dan dada kiri",
+            "daerah kepala dan leher bagian kanan, dada kanan, dan tubuh bagian bawah kanan",
+            "kepala dan leher bagian kiri dan dada kiri, dan tubuh bagian bawah",
+            "kepala dan leher bagian kanan dan dada kanan, dan tubuh bagian bawah"
+          ],
+          answer: "kepala dan leher bagian kanan dan dada kanan"
+        },
+        {
+          id: 19,
+          question: "Seorang anak laki-laki terjatuh dan mengalami luka cukup besar pada kakinya. Luka tersebut mengakibatkan kematian karena darah yang keluar tidak dapat berhenti. Gangguan yang diduga dialami anak tersebut adalah ......",
+          options: ["anemia", "leukemia", "hemofilia", "aterosklerosis", "emboli"],
+          answer: "hemofilia"
+        },
+        {
+          id: 20,
+          question: "Pada bayi, penyakit gangguan pada darah berupa erythroblastosis fetalis dapat terjadi apabila",
+          options: [
+            "ayah Rh (+), ibu Rh (+), dan janin Rh (-)",
+            "ayah Rh (-), ibu Rh (+), dan janin Rh (+)",
+            "ayah Rh (+), ibu Rh (+), dan janin Rh (-)",
+            "ayah Rh (+), ibu Rh (-), dan janin Rh (+)",
+            "ayah Rh (+), ibu Rh (-), dan janin Rh (-)"
+          ],
+          answer: "ayah Rh (+), ibu Rh (-), dan janin Rh (+)"
+        },
+        {
+          id: 21,
+          question: "Apabila terjadi sumbatan pada pembuluh darah jantung, maka tindakan yang paling tepat yang dapat dilakukan untuk pengobatannya adalah ......",
+          options: ["transplantasi", "angioplasti", "terapi gen", "ekokardiografi", "pemasangan pacemaker"],
+          answer: "angioplasti"
+        },
+        {
+          id: 22,
+          question: "Gigi pada manusia dapat dibedakan menjadi gigi susu dan gigi permanen. Jumlah dan susunan gigi pada orang dewasa yang benar adalah ......",
+          options: ["I:8, C:4, P:8, M:12", "I:8, C:4, P:12, M:8", "I:4, C:8, P:8, M:12", "I:12, C:4, P:8, M:8", "I:8, C:12, P:8, M:4"],
+          answer: "I:8, C:4, P:8, M:12"
+        },
+        {
+          id: 23,
+          question: "Bubur lambung yang memasuki usus 12 jari akan menyebabkan pankreas melepaskan getah pankreas yang mengandung natrium bikarbonat sehingga terjadi peristiwa ..........................",
+          options: [
+            "tripsinogen diaktifkan menjadi tripsin",
+            "lemak diemulsikan",
+            "pencernaan amilum",
+            "menggumpalkan kasein",
+            "penetralan makanan yang sudah dicerna di lambung"
+          ],
+          answer: "penetralan makanan yang sudah dicerna di lambung"
+        },
+        {
+          id: 24,
+          question: "Organ pencernaan yang mengandung amilase dan berfungsi menghaluskan makanan adalah ..........",
+          options: ["usus halus", "lambung", "mulut", "usus besar", "pankreas"],
+          answer: "mulut"
+        },
+        {
+          id: 25,
+          question: "Berikut ini yang merupakan fungsi dari rektum pada sistem pencernaan manusia adalah .......",
+          options: [
+            "menyimpan feses sebelum dikeluarkan dari tubuh",
+            "menyerap air dan elektrolit",
+            "membawa makanan dari mulut menuju lambung",
+            "menghasilkan cairan empedu",
+            "menghasilkan enzim pencernaan"
+          ],
+          answer: "menyimpan feses sebelum dikeluarkan dari tubuh"
+        },
+        {
+          id: 26,
+          question: "Perubahan protein menjadi polipeptida pada sistem pencernaan oleh enzim tripsin berlangsung di dalam ........................",
+          options: ["kolon", "ileum", "jejunum", "lambung", "duodenum"],
+          answer: "duodenum"
+        },
+        {
+          id: 27,
+          question: "Erepsinogen merupakan enzim yang belum aktif yang nantinya akan diaktifkan menjadi erepsin oleh ...................",
+          options: ["gastrin", "sekretin", "enterokinase", "HCl", "kolesistokinin"],
+          answer: "enterokinase"
+        },
+        {
+          id: 28,
+          question: "Seorang pasien diketahui memiliki kadar HCl yang tinggi di dalam lambungnya. Kondisi tersebut akan menyebabkan pasien mengalami ................",
+          options: ["diare", "flatus", "gastritis", "kolik", "apendisitis"],
+          answer: "gastritis"
+        },
+        {
+          id: 29,
+          question: "Alat yang di pergunakan untuk memeriksa apakah seorang pasien menderita luka pada lambung adalah ...............",
+          options: ["feeding tube", "rectal tube", "stomach tube", "endoskop", "anoskop"],
+          answer: "endoskop"
+        },
+        {
+          id: 30,
+          question: "Sistem pernafasan pada manusia disusun oleh beberapa organ, bagian yang paling efektif untuk terjadinya difusi oksigen dan karbon dioksida adalah ............",
+          options: ["rongga hidung", "laring", "pleura", "alveolus", "trakea"],
+          answer: "alveolus"
+        },
+        {
+          id: 31,
+          question: "Proses melembapkan dan menghangatkan udara pada saluran pernafasan terjadi pada bagian .......",
+          options: ["paru-paru", "alveolus", "hidung", "bronkiolus", "trakea"],
+          answer: "hidung"
+        },
+        {
+          id: 32,
+          question: "Bagian terakhir dari saluran nafas yang akan dilewati oleh udara yang kita hirup adalah ............",
+          options: ["bronkiolus", "laring", "faring", "trakea", "bronkus"],
+          answer: "bronkiolus"
+        },
+        {
+          id: 33,
+          question: "Pernafasan manusia merupakan gerakan refleks yang diatur oleh pusat pernafasan di otak yaitu .....",
+          options: ["hipofisis", "medula oblongata", "hipotalamus", "serebrum", "serebelum"],
+          answer: "medula oblongata"
+        },
+        {
+          id: 34,
+          question: "Sewaktu mengeluarkan nafas, otot antar tulang rusuk relaksasi, tulang rusuk turun sehingga rongga dada mengecil, berarti tekanan udara membesar dan udara keluar dari paru-paru. Pernafasan ini disebut ............",
+          options: ["pernafasan dada", "pernafasan luar dan dalam", "pernafasan dalam", "pernafasan luar", "pernafasan perut"],
+          answer: "pernafasan dada"
+        },
+        {
+          id: 35,
+          question: "Setelah kita melakukan ekspirasi normal, di dalam paru-paru masih tertinggal udara ............",
+          options: ["suplemen saja", "komplemen saja", "suplemen dan residu", "komplemen dan suplemen", "komplemen dan residu"],
+          answer: "komplemen dan residu"
+        },
+        {
+          id: 36,
+          question: "Oksigen dibawa oleh hemoglobin pada sel darah merah dalam bentuk ............",
+          options: ["ion bikarbonat", "karbominohemoglobin", "asam karbonat", "deoksihemoglobin", "oksihemoglobin"],
+          answer: "oksihemoglobin"
+        },
+        {
+          id: 37,
+          question: "CO2 sebagai hasil sampingan pembakaran senyawa organik akan diangkut oleh darah ke paru-paru terutama dalam bentuk ............",
+          options: [
+            "CO2 yang larut dalam darah",
+            "CO dan CO2 yang larut dalam Hb",
+            "senyawa karbohidrat oleh darah",
+            "HCO3 oleh plasma darah",
+            "karbominohemoglobin"
+          ],
+          answer: "HCO3 oleh plasma darah"
+        },
+        {
+          id: 38,
+          question: "Pada umumnya udara yang telah tercemar oleh partikel debu dari pabrik atau pertambangan dapat menimbulkan berbagai macam penyakit saluran pernafasan berikut ini, kecuali ............",
+          options: ["asbestosis", "silikosis", "bisinosis", "tuberkulosis", "antrakosis"],
+          answer: "tuberkulosis"
+        }
+      ];
+
+      const QUIZ_TITLE = "Kuis Biologi Kelas XI — Pertarungan Melawan Monster";
+      const TOTAL_QUESTIONS = RAW_QUESTIONS.length; // 38
+      const MAX_MONSTER_HP = TOTAL_QUESTIONS; // 38 HP (1 HP per question)
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        playerName: "",
+        durationSec: 30,
+        shuffledQuestions: [],
+        currentIndex: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        monsterHp: MAX_MONSTER_HP,
+        timeLeft: 30,
+        timerInterval: null,
+        isAnswered: false,
+        reviewRecords: []
+      };
+
+      // =========================================================================
+      // 3. DOM ELEMENT REFERENCES
+      // =========================================================================
+      const startScreen = document.getElementById("start-screen");
+      const quizScreen = document.getElementById("quiz-screen");
+      const resultScreen = document.getElementById("result-screen");
+      const headerStatus = document.getElementById("header-status");
+
+      const startForm = document.getElementById("start-form");
+      const playerNameInput = document.getElementById("player-name");
+      const nameError = document.getElementById("name-error");
+      const durationButtons = document.querySelectorAll(".duration-option");
+
+      const timerDisplay = document.getElementById("timer-display");
+      const timerBadge = document.getElementById("timer-badge");
+      const timerBar = document.getElementById("timer-bar");
+
+      const battleArena = document.getElementById("battle-arena");
+      const slashEffect = document.getElementById("slash-effect");
+      const monsterSprite = document.getElementById("monster-sprite");
+      const monsterHpText = document.getElementById("monster-hp-text");
+      const monsterHpBar = document.getElementById("monster-hp-bar");
+      const hudPlayerName = document.getElementById("hud-player-name");
+      const hudQuestionNum = document.getElementById("hud-question-num");
+      const hudCorrectCount = document.getElementById("hud-correct-count");
+      const hudScore = document.getElementById("hud-score");
+      const hudRightMini = document.getElementById("hud-right-mini");
+      const hudWrongMini = document.getElementById("hud-wrong-mini");
+      const combatLog = document.getElementById("combat-log");
+
+      const qBadgeNum = document.getElementById("q-badge-num");
+      const questionText = document.getElementById("question-text");
+      const optionsContainer = document.getElementById("options-container");
+      const feedbackBanner = document.getElementById("feedback-banner");
+      const feedbackTitle = document.getElementById("feedback-title");
+      const feedbackDetail = document.getElementById("feedback-detail");
+      const nextBtn = document.getElementById("next-btn");
+
+      const resultQuizTitle = document.getElementById("result-quiz-title");
+      const resultPlayerName = document.getElementById("result-player-name");
+      const resultDurationLabel = document.getElementById("result-duration-label");
+      const battleOutcomeBox = document.getElementById("battle-outcome-box");
+      const battleOutcomeTitle = document.getElementById("battle-outcome-title");
+      const battleOutcomeDesc = document.getElementById("battle-outcome-desc");
+      const finalScore = document.getElementById("final-score");
+      const finalCorrect = document.getElementById("final-correct");
+      const finalWrong = document.getElementById("final-wrong");
+      const finalMonsterHp = document.getElementById("final-monster-hp");
+      const reviewList = document.getElementById("review-list");
+      const restartQuizBtn = document.getElementById("restart-quiz-btn");
+      const backToStartBtn = document.getElementById("back-to-start-btn");
+
+      // =========================================================================
+      // 4. HELPER FUNCTIONS (FISHER-YATES SHUFFLE & SCORE FORMULA)
+      // =========================================================================
+      /**
+       * Fisher-Yates shuffle returning a new shuffled array without mutating input.
+       */
+      function fisherYatesShuffle(items) {
+        const arr = items.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = temp;
+        }
+        return arr;
+      }
+
+      /**
+       * Calculates score using required formula: (jumlah benar / total soal) * 100
+       * Rounded cleanly to at most 2 decimal places.
+       */
+      function calculateScore(correct, total) {
+        if (!total) return 0;
+        const raw = (correct / total) * 100;
+        return Math.round(raw * 100) / 100;
+      }
+
+      function formatDurationLabel(sec) {
+        if (sec === 60) return "1 Menit (60 detik)";
+        return `${sec} Detik`;
+      }
+
+      function formatCountdownText(sec) {
+        if (sec >= 60) {
+          const mins = Math.floor(sec / 60);
+          const rem = sec % 60;
+          return rem > 0 ? `${mins}:${String(rem).padStart(2, "0")}` : `1:00 (${sec}d)`;
+        }
+        return `${sec}d`;
+      }
+
+      /**
+       * Builds a fresh shuffled deck of all 38 questions with shuffled answer options.
+       */
+      function buildShuffledDeck() {
+        const shuffledQuestions = fisherYatesShuffle(RAW_QUESTIONS);
+        return shuffledQuestions.map((q) => ({
+          id: q.id,
+          question: q.question,
+          answer: q.answer,
+          shuffledOptions: fisherYatesShuffle(q.options)
+        }));
+      }
+
+      // =========================================================================
+      // 5. START SCREEN INTERACTIONS
+      // =========================================================================
+      function selectDuration(sec) {
+        state.durationSec = sec;
+        durationButtons.forEach((btn) => {
+          const btnSec = Number(btn.getAttribute("data-duration"));
+          const isSelected = btnSec === sec;
+          btn.className = isSelected
+            ? "duration-option py-3 px-2 sm:px-4 rounded-xl border-2 border-indigo-400 bg-indigo-600/30 text-white font-semibold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 shadow-md shadow-indigo-500/25 transition cursor-pointer"
+            : "duration-option py-3 px-2 sm:px-4 rounded-xl border-2 border-slate-700 bg-slate-950/75 text-slate-200 font-semibold text-sm sm:text-base flex flex-col items-center justify-center gap-0.5 hover:border-indigo-400 transition cursor-pointer";
+        });
+      }
+
+      durationButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sec = Number(btn.getAttribute("data-duration"));
+          selectDuration(sec);
+        });
+      });
+
+      startForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const trimmedName = playerNameInput.value.trim();
+        if (!trimmedName) {
+          nameError.classList.remove("hidden");
+          playerNameInput.focus();
+          return;
+        }
+        nameError.classList.add("hidden");
+        state.playerName = trimmedName;
+        startNewQuiz();
+      });
+
+      playerNameInput.addEventListener("input", () => {
+        if (playerNameInput.value.trim()) {
+          nameError.classList.add("hidden");
+        }
+      });
+
+      // =========================================================================
+      // 6. QUIZ ENGINE & MONSTER BATTLE LOGIC
+      // =========================================================================
+      function clearTimer() {
+        if (state.timerInterval !== null) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+      }
+
+      function startNewQuiz() {
+        clearTimer();
+        state.shuffledQuestions = buildShuffledDeck();
+        state.currentIndex = 0;
+        state.correctCount = 0;
+        state.wrongCount = 0;
+        state.monsterHp = MAX_MONSTER_HP;
+        state.isAnswered = false;
+        state.reviewRecords = [];
+
+        startScreen.classList.add("hidden");
+        resultScreen.classList.add("hidden");
+        quizScreen.classList.remove("hidden");
+
+        hudPlayerName.textContent = state.playerName;
+        updateBattleHud();
+        renderQuestion();
+      }
+
+      function updateBattleHud() {
+        const currentNum = Math.min(state.currentIndex + 1, TOTAL_QUESTIONS);
+        hudQuestionNum.textContent = `${currentNum} / ${TOTAL_QUESTIONS}`;
+        hudCorrectCount.textContent = String(state.correctCount);
+        hudRightMini.textContent = String(state.correctCount);
+        hudWrongMini.textContent = String(state.wrongCount);
+
+        const currentScore = calculateScore(state.correctCount, TOTAL_QUESTIONS);
+        hudScore.textContent = String(currentScore);
+
+        const hpPercent = Math.max(0, Math.round((state.monsterHp / MAX_MONSTER_HP) * 100));
+        monsterHpText.textContent = `HP: ${state.monsterHp} / ${MAX_MONSTER_HP}`;
+        monsterHpBar.style.width = `${hpPercent}%`;
+
+        headerStatus.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>${state.playerName} • Skor: ${currentScore}</span>
+        `;
+      }
+
+      function updateTimerVisuals() {
+        const total = state.durationSec;
+        const left = Math.max(0, state.timeLeft);
+        const pct = Math.max(0, (left / total) * 100);
+
+        timerDisplay.textContent = formatCountdownText(left);
+        timerBar.style.width = `${pct}%`;
+
+        if (pct > 50) {
+          timerDisplay.className = "font-heading text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums";
+          timerBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30";
+          timerBadge.textContent = "Aman";
+          timerBar.className = "h-full bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 transition-all duration-200 ease-linear rounded-full";
+        } else if (pct > 25) {
+          timerDisplay.className = "font-heading text-xl sm:text-2xl font-bold text-amber-300 tabular-nums";
+          timerBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30";
+          timerBadge.textContent = "Waspada";
+          timerBar.className = "h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-200 ease-linear rounded-full";
+        } else {
+          timerDisplay.className = "font-heading text-xl sm:text-2xl font-bold text-rose-400 tabular-nums animate-pulse";
+          timerBadge.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40";
+          timerBadge.textContent = "Hampir Habis!";
+          timerBar.className = "h-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-200 ease-linear rounded-full";
+        }
+      }
+
+      function startQuestionTimer() {
+        clearTimer();
+        state.timeLeft = state.durationSec;
+        updateTimerVisuals();
+
+        state.timerInterval = setInterval(() => {
+          if (state.isAnswered) {
+            clearTimer();
+            return;
+          }
+          state.timeLeft -= 1;
+          updateTimerVisuals();
+
+          if (state.timeLeft <= 0) {
+            clearTimer();
+            handleTimeout();
+          }
+        }, 1000);
+      }
+
+      function triggerMonsterHitAnimation() {
+        monsterSprite.classList.remove("animate-monster-idle", "animate-monster-hit");
+        void monsterSprite.offsetWidth; // reflow
+        monsterSprite.classList.add("animate-monster-hit");
+
+        slashEffect.classList.remove("hidden");
+        const slashSvg = slashEffect.querySelector("svg");
+        if (slashSvg) {
+          slashSvg.classList.remove("animate-slash");
+          void slashSvg.offsetWidth;
+          slashSvg.classList.add("animate-slash");
+        }
+
+        setTimeout(() => {
+          slashEffect.classList.add("hidden");
+          monsterSprite.classList.remove("animate-monster-hit");
+          monsterSprite.classList.add("animate-monster-idle");
+        }, 600);
+      }
+
+      function triggerMonsterAttackAnimation() {
+        monsterSprite.classList.remove("animate-monster-idle", "animate-monster-attack");
+        battleArena.classList.remove("animate-arena-shake");
+        void monsterSprite.offsetWidth;
+        monsterSprite.classList.add("animate-monster-attack");
+        battleArena.classList.add("animate-arena-shake");
+
+        setTimeout(() => {
+          monsterSprite.classList.remove("animate-monster-attack");
+          battleArena.classList.remove("animate-arena-shake");
+          monsterSprite.classList.add("animate-monster-idle");
+        }, 580);
+      }
+
+      function renderQuestion() {
+        const qItem = state.shuffledQuestions[state.currentIndex];
+        state.isAnswered = false;
+
+        qBadgeNum.textContent = String(state.currentIndex + 1);
+        hudQuestionNum.textContent = `${state.currentIndex + 1} / ${TOTAL_QUESTIONS}`;
+        questionText.textContent = qItem.question;
+        combatLog.textContent = `Soal #${state.currentIndex + 1}: Pilih opsi terbaik untuk menyerang monster!`;
+
+        feedbackBanner.classList.add("hidden");
+        optionsContainer.innerHTML = "";
+
+        const optionLetters = ["A", "B", "C", "D", "E"];
+
+        qItem.shuffledOptions.forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "answer-btn w-full text-left rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 flex items-start sm:items-center gap-3.5 cursor-pointer";
+          btn.setAttribute("data-option", optText);
+
+          const letterBadge = document.createElement("span");
+          letterBadge.className = "w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-indigo-950 text-indigo-200 font-heading font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 mt-0.5 sm:mt-0";
+          letterBadge.textContent = optionLetters[idx] || String(idx + 1);
+
+          const textSpan = document.createElement("span");
+          textSpan.className = "answer-choice-text font-semibold text-sm sm:text-base leading-snug";
+          textSpan.textContent = optText;
+
+          btn.appendChild(letterBadge);
+          btn.appendChild(textSpan);
+
+          btn.addEventListener("click", () => handleSelectAnswer(optText, btn));
+          optionsContainer.appendChild(btn);
+        });
+
+        startQuestionTimer();
+      }
+
+      function lockAllOptions(selectedOption, isCorrect, isTimeout) {
+        const qItem = state.shuffledQuestions[state.currentIndex];
+        const allButtons = optionsContainer.querySelectorAll("button.answer-btn");
+
+        allButtons.forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.remove("cursor-pointer");
+          const optVal = btn.getAttribute("data-option");
+
+          if (optVal === qItem.answer) {
+            btn.classList.add("answer-correct");
+          } else if (!isTimeout && !isCorrect && optVal === selectedOption) {
+            btn.classList.add("answer-wrong");
+          } else {
+            btn.classList.add("answer-dimmed");
+          }
+        });
+      }
+
+      function showFeedback(statusType, correctAnswerText) {
+        feedbackBanner.classList.remove("hidden");
+        const isLast = state.currentIndex === TOTAL_QUESTIONS - 1;
+        nextBtn.textContent = isLast ? "Lihat Hasil & Review →" : "Soal Berikutnya →";
+
+        if (statusType === "correct") {
+          feedbackBanner.className = "mt-5 p-4 rounded-2xl border bg-emerald-950/75 border-emerald-400/50 text-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+          feedbackTitle.className = "font-heading font-bold text-base text-emerald-300";
+          feedbackTitle.textContent = "✅ Jawaban Benar! Serangan Berhasil!";
+          feedbackDetail.textContent = `Kamu menyerang monster dan mengurangi 1 HP monster! Jawaban benar: "${correctAnswerText}".`;
+        } else if (statusType === "wrong") {
+          feedbackBanner.className = "mt-5 p-4 rounded-2xl border bg-rose-950/75 border-rose-400/50 text-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+          feedbackTitle.className = "font-heading font-bold text-base text-rose-300";
+          feedbackTitle.textContent = "❌ Jawaban Kurang Tepat! Monster Menyerang!";
+          feedbackDetail.textContent = `Jawaban yang benar adalah: "${correctAnswerText}".`;
+        } else {
+          // Timeout
+          feedbackBanner.className = "mt-5 p-4 rounded-2xl border bg-amber-950/80 border-amber-400/55 text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+          feedbackTitle.className = "font-heading font-bold text-base text-amber-300";
+          feedbackTitle.textContent = "⏰ Waktu Habis!";
+          feedbackDetail.textContent = `Waktu habis sebelum menjawab. Jawaban yang benar adalah: "${correctAnswerText}".`;
+        }
+      }
+
+      function handleSelectAnswer(selectedOption) {
+        if (state.isAnswered) return;
+        state.isAnswered = true;
+        clearTimer();
+
+        const qItem = state.shuffledQuestions[state.currentIndex];
+        const isCorrect = selectedOption === qItem.answer;
+
+        if (isCorrect) {
+          state.correctCount += 1;
+          state.monsterHp = Math.max(0, state.monsterHp - 1);
+          triggerMonsterHitAnimation();
+          combatLog.innerHTML = `<span class="text-emerald-300 font-semibold">⚔️ ${state.playerName}</span> menyerang monster! (-1 HP)`;
+          showFeedback("correct", qItem.answer);
+        } else {
+          state.wrongCount += 1;
+          triggerMonsterAttackAnimation();
+          combatLog.innerHTML = `<span class="text-rose-300 font-semibold">💥 Monster</span> melancarkan serangan balik!`;
+          showFeedback("wrong", qItem.answer);
+        }
+
+        state.reviewRecords.push({
+          number: state.currentIndex + 1,
+          question: qItem.question,
+          correctAnswer: qItem.answer,
+          userAnswer: selectedOption,
+          isCorrect: isCorrect,
+          timedOut: false
+        });
+
+        lockAllOptions(selectedOption, isCorrect, false);
+        updateBattleHud();
+      }
+
+      function handleTimeout() {
+        if (state.isAnswered) return;
+        state.isAnswered = true;
+        clearTimer();
+
+        const qItem = state.shuffledQuestions[state.currentIndex];
+        state.wrongCount += 1;
+        triggerMonsterAttackAnimation();
+        combatLog.innerHTML = `<span class="text-amber-300 font-semibold">⏰ Waktu habis!</span> Monster menyerang karena kamu kehabisan waktu.`;
+
+        state.reviewRecords.push({
+          number: state.currentIndex + 1,
+          question: qItem.question,
+          correctAnswer: qItem.answer,
+          userAnswer: "Tidak Dijawab (Waktu Habis)",
+          isCorrect: false,
+          timedOut: true
+        });
+
+        lockAllOptions(null, false, true);
+        showFeedback("timeout", qItem.answer);
+        updateBattleHud();
+      }
+
+      nextBtn.addEventListener("click", () => {
+        if (!state.isAnswered) return;
+        if (state.currentIndex < TOTAL_QUESTIONS - 1) {
+          state.currentIndex += 1;
+          renderQuestion();
+        } else {
+          showFinalResults();
+        }
+      });
+
+      // =========================================================================
+      // 7. RESULTS & FULL 38-QUESTION REVIEW
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function showFinalResults() {
+        clearTimer();
+        quizScreen.classList.add("hidden");
+        resultScreen.classList.remove("hidden");
+
+        const finalScoreVal = calculateScore(state.correctCount, TOTAL_QUESTIONS);
+
+        resultQuizTitle.textContent = QUIZ_TITLE;
+        resultPlayerName.textContent = state.playerName;
+        resultDurationLabel.textContent = formatDurationLabel(state.durationSec);
+
+        finalScore.textContent = String(finalScoreVal);
+        finalCorrect.textContent = String(state.correctCount);
+        finalWrong.textContent = String(state.wrongCount);
+        finalMonsterHp.textContent = String(state.monsterHp);
+
+        headerStatus.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Selesai • Skor ${finalScoreVal}</span>
+        `;
+
+        // Battle outcome narrative
+        if (state.monsterHp === 0) {
+          battleOutcomeBox.className = "max-w-xl mx-auto rounded-2xl p-4 mb-6 border bg-emerald-950/70 border-emerald-400/50";
+          battleOutcomeTitle.className = "font-heading text-lg sm:text-xl font-bold mb-1 text-emerald-300";
+          battleOutcomeTitle.textContent = "🎉 MONSTER DIKALAHKAN SEMPURNA!";
+          battleOutcomeDesc.textContent = `Luar biasa, ${state.playerName}! Kamu menjawab seluruh 38 soal dengan benar dan menjatuhkan HP monster hingga 0.`;
+        } else if (finalScoreVal >= 70) {
+          battleOutcomeBox.className = "max-w-xl mx-auto rounded-2xl p-4 mb-6 border bg-indigo-950/75 border-indigo-400/50";
+          battleOutcomeTitle.className = "font-heading text-lg sm:text-xl font-bold mb-1 text-indigo-300";
+          battleOutcomeTitle.textContent = "⚔️ PERTARUNGAN HEBAT! MONSTER TERLUKA PARAH!";
+          battleOutcomeDesc.textContent = `Bagus sekali, ${state.playerName}! HP monster tersisa ${state.monsterHp} dari ${MAX_MONSTER_HP}. Cek review di bawah untuk menyempurnakan pemahamanmu.`;
+        } else {
+          battleOutcomeBox.className = "max-w-xl mx-auto rounded-2xl p-4 mb-6 border bg-rose-950/75 border-rose-400/50";
+          battleOutcomeTitle.className = "font-heading text-lg sm:text-xl font-bold mb-1 text-rose-300";
+          battleOutcomeTitle.textContent = "🛡️ MONSTER MASIH BERTAHAN!";
+          battleOutcomeDesc.textContent = `HP monster masih tersisa ${state.monsterHp} dari ${MAX_MONSTER_HP}. Pelajari pembahasan di review dan tantang lagi monster dengan urutan soal baru!`;
+        }
+
+        // Render full 38-question review
+        reviewList.innerHTML = "";
+        state.reviewRecords.forEach((rec, idx) => {
+          const card = document.createElement("article");
+          card.className = rec.isCorrect
+            ? "rounded-2xl p-4 sm:p-5 bg-slate-950/80 border border-emerald-500/35 space-y-3"
+            : "rounded-2xl p-4 sm:p-5 bg-slate-950/80 border border-rose-500/35 space-y-3";
+
+          const statusBadge = rec.isCorrect
+            ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">✓ Benar</span>`
+            : rec.timedOut
+            ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">⏰ Waktu Habis</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">✕ Salah</span>`;
+
+          const userAnswerClass = rec.isCorrect
+            ? "text-emerald-300 font-semibold"
+            : "text-rose-300 font-semibold";
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                Soal Urutan Ke-${idx + 1} (ID Bank Soal #${rec.number})
+              </div>
+              ${statusBadge}
+            </div>
+            <p class="text-sm sm:text-base font-semibold text-white leading-relaxed">
+              ${escapeHtml(rec.question)}
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs sm:text-sm">
+              <div class="rounded-xl p-3 bg-slate-900/95 border border-slate-800">
+                <span class="block text-[11px] uppercase tracking-wider text-slate-400 mb-0.5">Jawaban Kamu</span>
+                <span class="answer-choice-text ${userAnswerClass}">${escapeHtml(rec.userAnswer)}</span>
+              </div>
+              <div class="rounded-xl p-3 bg-emerald-950/50 border border-emerald-500/30">
+                <span class="block text-[11px] uppercase tracking-wider text-emerald-300/80 mb-0.5">Jawaban Benar</span>
+                <span class="answer-choice-text text-emerald-200 font-semibold">${escapeHtml(rec.correctAnswer)}</span>
+              </div>
+            </div>
+          `;
+
+          reviewList.appendChild(card);
+        });
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      restartQuizBtn.addEventListener("click", () => {
+        startNewQuiz();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      backToStartBtn.addEventListener("click", () => {
+        clearTimer();
+        resultScreen.classList.add("hidden");
+        quizScreen.classList.add("hidden");
+        startScreen.classList.remove("hidden");
+        headerStatus.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>38 Soal Biologi</span>
+        `;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      // Initialize default duration pill (30s)
+      selectDuration(30);
+    })();
+  </script>
+</body>
+</html>
